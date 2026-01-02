@@ -1,0 +1,170 @@
+# Calendar SVG Creator 📅
+
+A modern, feature-rich web application for generating customizable yearly calendar SVG images. Built with React and Vite.
+
+![Calendar SVG Creator](./public/calendar.svg)
+
+## ✨ Features
+
+### Core Functionality
+- **Year Input**: Generate calendars for any year between 1900-2100 (defaults to current year)
+- **SVG Generation**: Creates high-quality, scalable vector graphics calendars
+- **Download Option**: Export calendars as SVG files for printing or digital use
+- **Live Preview**: See changes in real-time before downloading
+
+### Customization Options
+
+#### Layout & Design
+- **4×3 or 3×4 Layouts**: Choose between 4 columns × 3 rows or 3 columns × 4 rows
+- **Day Position**: Display day names on top or on the side of each month
+- **Color Picker**: Customize the calendar's color scheme to match your preferences
+- **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
+
+#### Text Formatting
+- **Day Names**: Display as full (Monday), abbreviated (Mon), or initials (M)
+- **Month Names**: Display as full (January), abbreviated (Jan), or initials (J)
+- **Week Start**: Begin weeks on Sunday, Monday, or Saturday
+
+#### Events & Holidays
+- **Custom Events**: Add events and holidays that will be highlighted on the calendar
+- **Date Ranges**: Support for both single-day events and multi-day ranges
+- **Event Table**: View all events in an organized table below the calendar
+- **Visual Highlighting**: Events appear highlighted on the calendar grid
+
+### Internationalization
+- **Multi-language Support**: Full support for English and Arabic
+- **RTL Support**: Proper right-to-left layout for Arabic language
+- **Language Switcher**: Easy toggle between languages
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Node.js (version 16 or higher)
+- npm or yarn
+
+### Installation
+
+1. Clone the repository:
+```bash
+git clone https://github.com/yourusername/calendar-svg-creator.git
+cd calendar-svg-creator
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Start the development server:
+```bash
+npm run dev
+```
+
+4. Open your browser and navigate to `http://localhost:5173`
+
+## 📦 Building for Production
+
+To create a production-ready build:
+
+```bash
+npm run build
+```
+
+The optimized files will be generated in the `dist` directory.
+
+To preview the production build:
+
+```bash
+npm run preview
+```
+
+## 🎨 Usage
+
+1. **Select Year**: Enter the year you want to generate a calendar for (or leave blank for current year)
+2. **Customize Layout**: Choose your preferred layout (4×3 or 3×4)
+3. **Choose Day Position**: Decide whether to show days on top or on the side
+4. **Pick Colors**: Use the color picker to select your preferred color scheme
+5. **Format Names**: Select how you want day and month names displayed
+6. **Set Week Start**: Choose which day the week should start on
+7. **Add Events**: (Optional) Add custom events or holidays with dates and descriptions
+8. **Preview**: View your calendar in the preview section
+9. **Download**: Click the download button to save your calendar as an SVG file
+
+## 🌍 Multi-language Support
+
+The application supports:
+- **English** (LTR - Left to Right)
+- **Arabic** (RTL - Right to Left)
+
+Use the language selector in the customization panel to switch between languages.
+
+## 🛠️ Technology Stack
+
+- **React 18**: Modern React with hooks
+- **Vite**: Fast build tool and development server
+- **CSS3**: Custom styling with responsive design
+- **SVG**: Scalable vector graphics for high-quality output
+
+## 📁 Project Structure
+
+```
+calendar-svg-creator/
+├── public/
+│   └── calendar.svg          # App icon
+├── src/
+│   ├── components/
+│   │   ├── CalendarSVG.jsx   # SVG calendar generation
+│   │   ├── ControlPanel.jsx  # Customization controls
+│   │   ├── ControlPanel.css
+│   │   ├── EventsManager.jsx # Events management
+│   │   ├── EventsManager.css
+│   │   ├── PreviewSection.jsx # Preview and download
+│   │   └── PreviewSection.css
+│   ├── utils/
+│   │   └── calendarUtils.js  # Calendar logic utilities
+│   ├── translations.js       # Language translations
+│   ├── App.jsx              # Main application component
+│   ├── App.css
+│   ├── main.jsx             # Application entry point
+│   └── index.css            # Global styles
+├── index.html
+├── package.json
+├── vite.config.js
+└── README.md
+```
+
+## 🎯 Key Components
+
+### CalendarSVG
+Generates the SVG representation of the calendar based on provided configurations.
+
+### ControlPanel
+Provides all customization options including layout, colors, formatting, and language selection.
+
+### EventsManager
+Handles adding, displaying, and removing custom events and holidays.
+
+### PreviewSection
+Displays the live preview of the calendar and provides download functionality.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## 📄 License
+
+This project is open source and available under the [MIT License](LICENSE).
+
+## 🙏 Acknowledgments
+
+- Built with [React](https://react.dev/)
+- Powered by [Vite](https://vitejs.dev/)
+- Icons and design inspired by modern UI principles
+
+## 📧 Contact
+
+For questions or feedback, please open an issue on GitHub.
+
+---
+
+Made with ❤️ by the Calendar SVG Creator team
