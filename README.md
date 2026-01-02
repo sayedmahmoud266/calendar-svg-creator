@@ -46,7 +46,7 @@ A modern, feature-rich web application for generating customizable yearly calend
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/calendar-svg-creator.git
+git clone https://github.com/sayedmahmoud266/calendar-svg-creator.git
 cd calendar-svg-creator
 ```
 
@@ -167,4 +167,4 @@ For questions or feedback, please open an issue on GitHub.
 
 ---
 
-Made with ❤️ by the Calendar SVG Creator team
+Made with ❤️ by [Sayed Mahmoud Sayed](https://sayedmahmoud266.website)
