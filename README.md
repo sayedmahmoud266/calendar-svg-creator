@@ -2,6 +2,8 @@
 
 A modern, feature-rich web application for generating customizable yearly calendar SVG images. Built with React and Vite.
 
+**Live app:** https://sayedmahmoud266.github.io/calendar-svg-creator/
+
 ![Calendar SVG Creator](./public/calendar.svg)
 
 ## ✨ Features
@@ -85,6 +87,16 @@ To preview the production build:
 ```bash
 npm run preview
 ```
+
+The preview is served at `http://localhost:4173/calendar-svg-creator/`, the same path as on GitHub Pages.
+
+## 🌐 Deployment (GitHub Pages)
+
+Every push to `main` builds the app and publishes it to GitHub Pages through the workflow in `.github/workflows/deploy.yml`.
+
+One-time setup: in the repository on GitHub, go to **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
+
+The site path is set by `base` in `vite.config.js`. If the repository is renamed or the app moves to a custom domain, update it there.
 
 ## 🎨 Usage
 
