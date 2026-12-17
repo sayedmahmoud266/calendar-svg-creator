@@ -7,10 +7,11 @@ A modern, feature-rich web application for generating customizable yearly calend
 ## ✨ Features
 
 ### Core Functionality
-- **Year Input**: Generate calendars for any year between 1900-2100 (defaults to current year)
+- **Year Input**: Generate calendars for any year between 1900-2100 (defaults to 2027)
 - **SVG Generation**: Creates high-quality, scalable vector graphics calendars
-- **Download Option**: Export calendars as SVG files for printing or digital use
+- **Download Options**: Export calendars as SVG, PNG (HD to 8K), or print-ready PDF (A3, A4, A5; portrait, landscape, or automatic orientation at 300 DPI)
 - **Live Preview**: See changes in real-time before downloading
+- **Remembers Your Choices**: All options and events are saved in the browser and restored after a refresh; a Reset button restores the defaults (keeping events)
 
 ### Customization Options
 
@@ -23,18 +24,25 @@ A modern, feature-rich web application for generating customizable yearly calend
 #### Text Formatting
 - **Day Names**: Display as full (Monday), abbreviated (Mon), or initials (M)
 - **Month Names**: Display as full (January), abbreviated (Jan), or initials (J)
-- **Week Start**: Begin weeks on Sunday, Monday, or Saturday
+- **Week Start**: Begin weeks on Saturday (default), Sunday, or Monday
+- **Calendar Font**: Choose from bundled Arabic + Latin fonts (Cairo, Tajawal, IBM Plex Sans Arabic, Almarai, Amiri, El Messiri) or the system font; the font is embedded in downloaded files
 
 #### Events & Holidays
+- **Public Holiday Lists**: Add the public holidays of **Egypt**, **Saudi Arabia**, or a list of **international** days in one click; untick any you don't want first
+- **Any Year**: Holidays are stored as rules (fixed dates, Hijri dates via the Umm al-Qura calendar, and Easter-based dates such as Sham El-Nessim), so dates are calculated for whichever year you pick and update automatically when you change it
 - **Custom Events**: Add events and holidays that will be highlighted on the calendar
 - **Date Ranges**: Support for both single-day events and multi-day ranges
-- **Event Table**: View all events in an organized table below the calendar
+- **Event Table**: View all events in an organized table below the editor
+- **Events Table in the Calendar**: Optionally print the year's events and holidays as a table under the months
+- **Notes Table**: Optionally add an empty table at the bottom for handwritten dates or notes, with adjustable rows, columns, and title
 - **Visual Highlighting**: Events appear highlighted on the calendar grid
 
 ### Internationalization
 - **Multi-language Support**: Full support for English and Arabic
 - **RTL Support**: Proper right-to-left layout for Arabic language
+- **Arabic Numerals**: In Arabic mode, the calendar, dates, and labels use Arabic digits (٠١٢٣٤٥٦٧٨٩)
 - **Language Switcher**: Easy toggle between languages
+- **Language Detection**: On first visit the app uses the browser's preferred language; once you pick one, your choice is remembered
 
 ## 🚀 Getting Started
 
@@ -86,9 +94,10 @@ npm run preview
 4. **Pick Colors**: Use the color picker to select your preferred color scheme
 5. **Format Names**: Select how you want day and month names displayed
 6. **Set Week Start**: Choose which day the week should start on
-7. **Add Events**: (Optional) Add custom events or holidays with dates and descriptions
+7. **Add Holidays & Events**: (Optional) Pick a public holiday list (Egypt, Saudi Arabia, International) and add it, and/or add your own events
 8. **Preview**: View your calendar in the preview section
-9. **Download**: Click the download button to save your calendar as an SVG file
+9. **Extra Tables**: (Optional) Turn on the events table and/or the notes table under the calendar
+10. **Download**: Save your calendar as SVG, PNG, or PDF (pick the page size and orientation first)
 
 ## 🌍 Multi-language Support
 
@@ -104,6 +113,7 @@ Use the language selector in the customization panel to switch between languages
 - **Vite**: Fast build tool and development server
 - **CSS3**: Custom styling with responsive design
 - **SVG**: Scalable vector graphics for high-quality output
+- **jsPDF**: PDF export (loaded only when a PDF is downloaded)
 
 ## 📁 Project Structure
 
@@ -120,8 +130,13 @@ calendar-svg-creator/
 │   │   ├── EventsManager.css
 │   │   ├── PreviewSection.jsx # Preview and download
 │   │   └── PreviewSection.css
+│   ├── data/
+│   │   └── holidays.js       # Public holiday lists (rules + sources)
 │   ├── utils/
-│   │   └── calendarUtils.js  # Calendar logic utilities
+│   │   ├── calendarUtils.js  # Calendar logic utilities
+│   │   ├── holidayUtils.js   # Holiday date calculation (Hijri, Easter)
+│   │   └── storage.js        # Saved options (localStorage) and language detection
+│   ├── fonts.js              # Calendar font list, loading and embedding
 │   ├── translations.js       # Language translations
 │   ├── App.jsx              # Main application component
 │   ├── App.css
@@ -142,7 +157,9 @@ Generates the SVG representation of the calendar based on provided configuration
 Provides all customization options including layout, colors, formatting, and language selection.
 
 ### EventsManager
-Handles adding, displaying, and removing custom events and holidays.
+Handles adding, displaying, and removing custom events, and adding whole public holiday lists at once.
+
+> **Note on holiday dates:** Islamic holidays are calculated with the Umm al-Qura calendar (Saudi Arabia's official calendar) and can differ by a day from moon-sighting announcements. Governments also sometimes move holidays to another weekday by decree (Egypt often moves them to Thursday). Edit `src/data/holidays.js` to change the lists.
 
 ### PreviewSection
 Displays the live preview of the calendar and provides download functionality.

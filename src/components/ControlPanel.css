@@ -137,7 +137,7 @@
   .controls-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .panel-header {
     flex-direction: column;
     align-items: flex-start;
@@ -148,11 +148,67 @@
   text-align: right;
 }
 
-[dir="rtl"] .radio-label {
-  flex-direction: row-reverse;
+/* Flex rows already run right-to-left on RTL pages, so no extra reversing is needed */
+
+/* Header actions: language + reset */
+.panel-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
-[dir="rtl"] .language-selector,
-[dir="rtl"] .color-picker-wrapper {
-  flex-direction: row-reverse;
+.reset-btn {
+  padding: 0.5rem 1rem;
+  background: white;
+  color: #666;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.reset-btn:hover {
+  border-color: #667eea;
+  color: #667eea;
+}
+
+/* Notes table settings */
+.notes-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+
+.notes-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.notes-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.notes-settings input[type="number"],
+.notes-settings input[type="text"] {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: normal;
+}
+
+.notes-settings input:focus {
+  outline: none;
+  border-color: #667eea;
 }

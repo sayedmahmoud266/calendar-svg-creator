@@ -146,3 +146,163 @@
 [dir="rtl"] .add-event-btn {
   align-self: flex-end;
 }
+
+/* Section headings */
+.events-manager h3 {
+  color: #444;
+  font-size: 1.15rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Holiday presets */
+.holiday-presets {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.holiday-presets .hint {
+  color: #666;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.preset-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.preset-tab {
+  padding: 0.5rem 1rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 999px;
+  background: white;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #555;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.preset-tab:hover {
+  border-color: #667eea;
+}
+
+.preset-tab.active {
+  border-color: #667eea;
+  background: #667eea;
+  color: white;
+}
+
+.preset-actions-top {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #667eea;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.holiday-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.holiday-list label {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.holiday-list label:hover {
+  background: white;
+}
+
+.holiday-list input[type="checkbox"] {
+  accent-color: #667eea;
+  align-self: center;
+}
+
+.holiday-name {
+  font-weight: 600;
+  color: #333;
+}
+
+.holiday-date {
+  color: #777;
+  font-size: 0.85rem;
+}
+
+.holiday-list .is-added label {
+  cursor: default;
+}
+
+.added-badge {
+  color: #2e7d32;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.preset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.add-event-btn:disabled {
+  background: #b8c0f0;
+  cursor: not-allowed;
+}
+
+.secondary-btn {
+  padding: 0.75rem 1.25rem;
+  background: white;
+  color: #dc3545;
+  border: 2px solid #dc3545;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-btn:hover {
+  background: #fdecee;
+}
+
+.holiday-note {
+  margin-top: 1rem;
+  color: #888;
+  font-size: 0.8rem;
+}
+
+.events-table .date-cell {
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .holiday-list {
+    grid-template-columns: 1fr;
+  }
+}

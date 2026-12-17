@@ -17,33 +17,32 @@ export const getFirstDayOfMonth = (year, month) => {
  */
 export const generateYearCalendar = (year, weekStartsOn = 0) => {
   const months = [];
-  
+
   for (let month = 0; month < 12; month++) {
     const daysInMonth = getDaysInMonth(year, month);
     const firstDay = getFirstDayOfMonth(year, month);
-    
+
     // Adjust first day based on week start preference
     let adjustedFirstDay = (firstDay - weekStartsOn + 7) % 7;
-    
+
     const weeks = [];
     let currentWeek = new Array(7).fill(null);
-    let dayCounter = 1;
-    
+
     for (let day = 1; day <= daysInMonth; day++) {
       const dayOfWeek = (adjustedFirstDay + day - 1) % 7;
-      
+
       if (dayOfWeek === 0 && day !== 1) {
         weeks.push([...currentWeek]);
         currentWeek = new Array(7).fill(null);
       }
-      
+
       currentWeek[dayOfWeek] = day;
-      
+
       if (day === daysInMonth) {
         weeks.push([...currentWeek]);
       }
     }
-    
+
     months.push({
       month,
       weeks,
@@ -51,43 +50,72 @@ export const generateYearCalendar = (year, weekStartsOn = 0) => {
       firstDay: adjustedFirstDay
     });
   }
-  
+
   return months;
 };
 
 /**
- * Check if a date has an event
+ * Build a YYYY-MM-DD string from numeric parts (month is 0-based)
+ */
+export const toDateString = (year, month, day) => {
+  return `${String(year).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+};
+
+/**
+ * Get the events that cover a given date.
+ *
+ * Dates are compared as YYYY-MM-DD strings. Parsing them with `new Date()` reads
+ * them as UTC midnight, which made single-day events disappear in timezones
+ * ahead of UTC (such as Egypt and Saudi Arabia).
  */
 export const hasEvent = (year, month, day, events) => {
+  const checkDate = toDateString(year, month, day);
   return events.filter(event => {
-    const eventDate = new Date(event.startDate);
-    const eventEndDate = event.endDate ? new Date(event.endDate) : eventDate;
-    const checkDate = new Date(year, month, day);
-    
-    return checkDate >= eventDate && checkDate <= eventEndDate;
+    const endDate = event.endDate || event.startDate;
+    return checkDate >= event.startDate && checkDate <= endDate;
   });
 };
 
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
 /**
- * Format date as YYYY-MM-DD
+ * Convert Western digits (0-9) to Eastern Arabic digits (٠-٩) when the language is Arabic
  */
-export const formatDate = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+export const localizeDigits = (value, language) => {
+  const text = String(value);
+  if (language !== 'ar') return text;
+  return text.replace(/[0-9]/g, (digit) => ARABIC_DIGITS[digit]);
 };
 
 /**
- * Format date range for display
+ * Format a date range for display, e.g. "20–22 March 2026" or "٢٠–٢٢ مارس ٢٠٢٦".
+ *
+ * Options:
+ *   monthFormat: 'full' | 'abbreviated' (default 'full')
+ *   showYear:    include the year when the range stays within one year (default true);
+ *                ranges that cross into another year always show both years
  */
-export const formatDateRange = (startDate, endDate) => {
-  const start = new Date(startDate);
-  const end = endDate ? new Date(endDate) : null;
-  
-  if (!end || start.getTime() === end.getTime()) {
-    return formatDate(start);
+export const formatDateRange = (startDate, endDate, translations, language, options = {}) => {
+  const { monthFormat = 'full', showYear = true } = options;
+  const [sy, sm, sd] = startDate.split('-').map(Number);
+  const [ey, em, ed] = (endDate || startDate).split('-').map(Number);
+  const months = translations.months[monthFormat];
+  const n = (value) => localizeDigits(value, language);
+  const yearSuffix = showYear ? ` ${n(sy)}` : '';
+
+  if (sy === ey && sm === em && sd === ed) {
+    return `${n(sd)} ${months[sm - 1]}${yearSuffix}`;
   }
-  
-  return `${formatDate(start)} to ${formatDate(end)}`;
+  if (sy === ey && sm === em) {
+    return `${n(sd)}–${n(ed)} ${months[sm - 1]}${yearSuffix}`;
+  }
+  if (sy === ey) {
+    return `${n(sd)} ${months[sm - 1]} – ${n(ed)} ${months[em - 1]}${yearSuffix}`;
+  }
+  return `${n(sd)} ${months[sm - 1]} ${n(sy)} – ${n(ed)} ${months[em - 1]} ${n(ey)}`;
 };
+
+/**
+ * Allowed size of the empty notes table under the calendar
+ */
+export const NOTES_LIMITS = { rows: { min: 1, max: 50 }, columns: { min: 1, max: 12 } };

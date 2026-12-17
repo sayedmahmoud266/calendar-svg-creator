@@ -1,5 +1,34 @@
-import React from 'react';
-import { generateYearCalendar, hasEvent } from '../utils/calendarUtils';
+import React, { useState, useEffect } from 'react';
+import { generateYearCalendar, hasEvent, localizeDigits, formatDateRange, NOTES_LIMITS } from '../utils/calendarUtils';
+import { sortEvents } from '../utils/holidayUtils';
+import { getFontStack, loadFont } from '../fonts';
+
+const clampInt = (value, min, max, fallback) => {
+  const number = parseInt(value, 10);
+  if (!Number.isInteger(number)) return fallback;
+  return Math.min(max, Math.max(min, number));
+};
+
+// Measure text with the same font the SVG uses, so table columns can be sized to their real content
+let measureContext;
+const measureText = (text, font) => {
+  if (!measureContext) measureContext = document.createElement('canvas').getContext('2d');
+  measureContext.font = font;
+  return measureContext.measureText(text).width;
+};
+
+// Shorten text with "…" only if it is wider than maxWidth
+const fitText = (text, maxWidth, font) => {
+  if (measureText(text, font) <= maxWidth) return text;
+  let low = 0;
+  let high = text.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (measureText(`${text.slice(0, mid).trimEnd()}…`, font) <= maxWidth) low = mid;
+    else high = mid - 1;
+  }
+  return `${text.slice(0, Math.max(1, low)).trimEnd()}…`;
+};
 
 const CalendarSVG = ({ 
   year, 
@@ -13,9 +42,27 @@ const CalendarSVG = ({
   roundedCorners,
   dayBorders,
   daySpacing,
+  showEventsTable,
+  eventsTableColumns,
+  notesTable,
+  fontId,
   translations,
   language
 }) => {
+  const fontStack = getFontStack(fontId);
+  
+  // Re-render once the chosen font has loaded, so the events table is measured with the real font
+  const [, setFontsLoaded] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    loadFont(fontId).then(() => {
+      if (!cancelled) setFontsLoaded(count => count + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fontId]);
+  
   const months = generateYearCalendar(year, weekStartsOn);
   
   // Layout configuration
@@ -28,7 +75,40 @@ const CalendarSVG = ({
   const monthHeight = daysPosition === 'top' ? 240 : 260;
   const padding = 20;
   const totalWidth = cols * monthWidth + (cols + 1) * padding;
-  const totalHeight = rows * monthHeight + (rows + 1) * padding + 80 + padding; // Extra space for title + bottom padding
+  
+  // Sections below the months (events table, notes table) stack downwards from here
+  const monthsBottom = 100 + rows * (monthHeight + padding);
+  const contentWidth = totalWidth - 2 * padding;
+  const sectionTitleHeight = 44;
+  const sectionPadding = 16;
+  
+  // Events table: this year's events, flowing down then across several columns
+  const yearStart = `${year}-01-01`;
+  const yearEnd = `${year}-12-31`;
+  const tableEvents = showEventsTable
+    ? sortEvents(events.filter(event => (event.endDate || event.startDate) >= yearStart && event.startDate <= yearEnd))
+    : [];
+  const eventColumns = clampInt(eventsTableColumns, 1, 4, 3);
+  const eventRowsPerColumn = Math.ceil(tableEvents.length / eventColumns);
+  const eventRowHeight = 24;
+  const eventsTableHeight = tableEvents.length > 0
+    ? sectionTitleHeight + eventRowsPerColumn * eventRowHeight + sectionPadding
+    : 0;
+  
+  // Notes table: an empty grid for handwritten dates or notes
+  const notesRows = clampInt(notesTable?.rows, NOTES_LIMITS.rows.min, NOTES_LIMITS.rows.max, 5);
+  const notesColumns = clampInt(notesTable?.columns, NOTES_LIMITS.columns.min, NOTES_LIMITS.columns.max, 3);
+  const notesRowHeight = 34;
+  const notesTableHeight = notesTable?.enabled
+    ? sectionTitleHeight + notesRows * notesRowHeight + sectionPadding
+    : 0;
+  
+  let cursorY = monthsBottom + padding;
+  const eventsTableY = cursorY;
+  if (eventsTableHeight) cursorY += eventsTableHeight + padding;
+  const notesTableY = cursorY;
+  if (notesTableHeight) cursorY += notesTableHeight + padding;
+  const totalHeight = cursorY;
   
   // Get day names
   const getDayNames = () => {
@@ -199,12 +279,151 @@ const CalendarSVG = ({
                       fontSize="12"
                       fontWeight={hasEventFlag ? 'bold' : 'normal'}
                     >
-                      {day}
+                      {localizeDigits(day, language)}
                     </text>
                   </g>
                 );
               })}
             </g>
+          ))}
+        </g>
+      </g>
+    );
+  };
+  
+  // A white panel with a centred title, matching the month boxes
+  const renderSectionFrame = (height, title) => (
+    <>
+      <rect
+        x="0"
+        y="0"
+        width={contentWidth}
+        height={height}
+        fill="white"
+        stroke={color}
+        strokeWidth="2"
+        rx={roundedCorners ? 8 : 0}
+      />
+      <text
+        x={contentWidth / 2}
+        y={sectionTitleHeight / 2 + 2}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        fill={color}
+        fontSize="18"
+        fontWeight="bold"
+      >
+        {title}
+      </text>
+    </>
+  );
+  
+  const renderEventsTable = () => {
+    const columnWidth = (contentWidth - sectionPadding * 2) / eventColumns;
+    const markerSize = 10;
+    const dateX = 8 + markerSize + 8;
+    const dateFont = `bold 12px ${fontStack}`;
+    const nameFont = `12px ${fontStack}`;
+    // Explicit LTR so text anchors behave the same in the preview (inside an RTL page) and in exported files
+    const anchor = isRTL ? 'end' : 'start';
+    
+    const rowsData = tableEvents.map((event, i) => ({
+      event,
+      column: Math.floor(i / eventRowsPerColumn),
+      row: i % eventRowsPerColumn,
+      name: event.name?.[language] || event.description,
+      date: formatDateRange(event.startDate, event.endDate, translations, language, {
+        monthFormat: isRTL ? 'full' : 'abbreviated',
+        showYear: false
+      })
+    }));
+    
+    // Each column's date part is only as wide as its longest date; names get the rest
+    const nameXByColumn = Array.from({ length: eventColumns }, (_, column) => {
+      const widest = Math.max(0, ...rowsData.filter(r => r.column === column).map(r => measureText(r.date, dateFont)));
+      return dateX + Math.ceil(widest) + 10;
+    });
+    
+    return (
+      <g transform={`translate(${padding}, ${eventsTableY})`} direction="ltr">
+        {renderSectionFrame(eventsTableHeight, translations.events)}
+        {rowsData.map(({ event, column, row, name, date }) => {
+          const visualColumn = isRTL ? eventColumns - 1 - column : column;
+          const left = sectionPadding + visualColumn * columnWidth;
+          const top = sectionTitleHeight + row * eventRowHeight;
+          const middle = top + eventRowHeight / 2;
+          // Positions measured from the column's leading edge (left in English, right in Arabic)
+          const at = (offset) => (isRTL ? left + columnWidth - offset : left + offset);
+          const nameX = nameXByColumn[column];
+          
+          return (
+            <g key={event.id}>
+              {row % 2 === 0 && (
+                <rect
+                  x={left + 2}
+                  y={top + 1}
+                  width={columnWidth - 4}
+                  height={eventRowHeight - 2}
+                  fill={color}
+                  opacity="0.05"
+                  rx={roundedCorners ? 3 : 0}
+                />
+              )}
+              <rect
+                x={isRTL ? at(8) - markerSize : at(8)}
+                y={middle - markerSize / 2}
+                width={markerSize}
+                height={markerSize}
+                fill={color}
+                fillOpacity="0.2"
+                stroke={color}
+                strokeWidth="1"
+                rx={roundedCorners ? 2 : 0}
+              />
+              <text
+                x={at(dateX)}
+                y={middle}
+                textAnchor={anchor}
+                dominantBaseline="middle"
+                fill={color}
+                fontSize="12"
+                fontWeight="bold"
+              >
+                {date}
+              </text>
+              <text
+                x={at(nameX)}
+                y={middle}
+                textAnchor={anchor}
+                dominantBaseline="middle"
+                fill="#333"
+                fontSize="12"
+              >
+                {fitText(name, columnWidth - nameX - 8, nameFont)}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
+  
+  const renderNotesTable = () => {
+    const gridWidth = contentWidth - sectionPadding * 2;
+    const gridHeight = notesRows * notesRowHeight;
+    const cellWidth = gridWidth / notesColumns;
+    const title = notesTable.title?.trim() || translations.notesDefaultTitle;
+    
+    return (
+      <g transform={`translate(${padding}, ${notesTableY})`}>
+        {renderSectionFrame(notesTableHeight, title)}
+        <g transform={`translate(${sectionPadding}, ${sectionTitleHeight})`} stroke={color} strokeWidth="1">
+          <rect x="0" y="0" width={gridWidth} height={gridHeight} fill="none" rx={roundedCorners ? 3 : 0} />
+          {Array.from({ length: notesRows - 1 }, (_, i) => (
+            <line key={`r${i}`} x1="0" x2={gridWidth} y1={(i + 1) * notesRowHeight} y2={(i + 1) * notesRowHeight} strokeOpacity="0.5" />
+          ))}
+          {Array.from({ length: notesColumns - 1 }, (_, i) => (
+            <line key={`c${i}`} x1={(i + 1) * cellWidth} x2={(i + 1) * cellWidth} y1="0" y2={gridHeight} strokeOpacity="0.5" />
           ))}
         </g>
       </g>
@@ -217,10 +436,12 @@ const CalendarSVG = ({
       height={totalHeight}
       viewBox={`0 0 ${totalWidth} ${totalHeight}`}
       xmlns="http://www.w3.org/2000/svg"
+      // Set here so downloaded SVG/PNG/PDF files use the same font as the preview
+      fontFamily={fontStack}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       {/* Background */}
-      <rect width={totalWidth} height={totalHeight} fill="#f8f9fa" />
+      <rect data-role="background" width={totalWidth} height={totalHeight} fill="#f8f9fa" />
       
       {/* Title */}
       <text
@@ -232,11 +453,17 @@ const CalendarSVG = ({
         fontSize="36"
         fontWeight="bold"
       >
-        {year}
+        {localizeDigits(year, language)}
       </text>
       
       {/* Months */}
       {months.map((monthData, index) => renderMonth(monthData, index))}
+      
+      {/* Events & holidays table */}
+      {eventsTableHeight > 0 && renderEventsTable()}
+      
+      {/* Empty notes table */}
+      {notesTableHeight > 0 && renderNotesTable()}
     </svg>
   );
 };

@@ -1,46 +1,84 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import ControlPanel from './components/ControlPanel';
 import EventsManager from './components/EventsManager';
 import PreviewSection from './components/PreviewSection';
 import { useTranslation } from './translations';
+import { refreshHolidayEvents } from './utils/holidayUtils';
+import { usePersistentState, oneOf, isBoolean, detectLanguage, clearSettings } from './utils/storage';
+import { FONT_OPTIONS } from './fonts';
 import './App.css';
 
+const DEFAULT_YEAR = 2027;
+const DEFAULT_NOTES_TABLE = { enabled: false, rows: 5, columns: 3, title: '' };
+
+// Checks for values restored from localStorage (anything invalid falls back to the default)
+const validYear = (value) => {
+  const year = parseInt(value, 10);
+  return Number.isInteger(year) && year >= 1900 && year <= 2100 ? value : undefined;
+};
+const validColor = (value) => (/^#[0-9a-f]{6}$/i.test(value) ? value : undefined);
+const validEvents = (value) =>
+  Array.isArray(value) && value.every(event => event && typeof event.startDate === 'string') ? value : undefined;
+const validNotesTable = (value) =>
+  value && typeof value === 'object' ? { ...DEFAULT_NOTES_TABLE, ...value } : undefined;
+const nameFormat = oneOf('full', 'abbreviated', 'initials');
+
 function App() {
-  const currentYear = new Date().getFullYear();
-  
-  // State management
-  const [year, setYear] = useState(currentYear);
-  const [layout, setLayout] = useState('4x3');
-  const [daysPosition, setDaysPosition] = useState('top');
-  const [color, setColor] = useState('#667eea');
-  const [dayNameFormat, setDayNameFormat] = useState('abbreviated');
-  const [monthNameFormat, setMonthNameFormat] = useState('full');
-  const [weekStartsOn, setWeekStartsOn] = useState(0); // 0 = Sunday
-  const [language, setLanguage] = useState('en');
-  const [events, setEvents] = useState([]);
-  const [roundedCorners, setRoundedCorners] = useState(true);
-  const [dayBorders, setDayBorders] = useState(false);
-  const [daySpacing, setDaySpacing] = useState(true);
-  const [pngQuality, setPngQuality] = useState('4k');
-  
+  // All options are saved in localStorage and restored on the next visit
+  const [year, setYear] = usePersistentState('year', DEFAULT_YEAR, validYear);
+  const [layout, setLayout] = usePersistentState('layout', '4x3', oneOf('4x3', '3x4'));
+  const [daysPosition, setDaysPosition] = usePersistentState('daysPosition', 'top', oneOf('top', 'side'));
+  const [color, setColor] = usePersistentState('color', '#667eea', validColor);
+  const [dayNameFormat, setDayNameFormat] = usePersistentState('dayNameFormat', 'abbreviated', nameFormat);
+  const [monthNameFormat, setMonthNameFormat] = usePersistentState('monthNameFormat', 'full', nameFormat);
+  const [weekStartsOn, setWeekStartsOn] = usePersistentState('weekStartsOn', 6, oneOf(0, 1, 6)); // 6 = Saturday
+  // Until the user picks a language, follow the browser's preferred language
+  const [language, setLanguage] = usePersistentState('language', detectLanguage, oneOf('en', 'ar'));
+  const [events, setEvents] = usePersistentState('events', [], validEvents);
+  const [roundedCorners, setRoundedCorners] = usePersistentState('roundedCorners', true, isBoolean);
+  const [dayBorders, setDayBorders] = usePersistentState('dayBorders', false, isBoolean);
+  const [daySpacing, setDaySpacing] = usePersistentState('daySpacing', true, isBoolean);
+  const [fontId, setFontId] = usePersistentState('font', 'system', oneOf(...FONT_OPTIONS.map(font => font.id)));
+  const [pngQuality, setPngQuality] = usePersistentState('pngQuality', '4k', oneOf('hd', '2k', '4k', '8k'));
+  const [pdfSize, setPdfSize] = usePersistentState('pdfSize', 'a4', oneOf('a3', 'a4', 'a5'));
+  const [pdfOrientation, setPdfOrientation] = usePersistentState('pdfOrientation', 'auto', oneOf('auto', 'portrait', 'landscape'));
+  const [showEventsTable, setShowEventsTable] = usePersistentState('showEventsTable', false, isBoolean);
+  const [eventsTableColumns, setEventsTableColumns] = usePersistentState('eventsTableColumns', 3, oneOf(1, 2, 3, 4));
+  const [notesTable, setNotesTable] = usePersistentState('notesTable', DEFAULT_NOTES_TABLE, validNotesTable);
+
   const translations = useTranslation(language);
-  
-  // Update document direction for RTL support
+
+  // Update document direction and language for RTL support
   useEffect(() => {
     document.documentElement.setAttribute('dir', language === 'ar' ? 'rtl' : 'ltr');
+    document.documentElement.setAttribute('lang', language);
   }, [language]);
-  
+
+  // Put every option back to its default (events are kept) and reload
+  const handleResetOptions = () => {
+    if (!window.confirm(translations.confirmResetOptions)) return;
+    clearSettings(['events']);
+    window.location.reload();
+  };
+
+  // Recalculate preset holiday dates (e.g. Eid, Sham El-Nessim) when the year changes
+  useEffect(() => {
+    const numericYear = parseInt(year, 10);
+    if (!Number.isInteger(numericYear)) return;
+    setEvents(prev => refreshHolidayEvents(prev, numericYear));
+  }, [year]);
+
   return (
     <div className="app">
       <header className="app-header">
         <h1>{translations.title}</h1>
         <p className="subtitle">
-          {language === 'en' 
+          {language === 'en'
             ? 'Create beautiful, customizable yearly calendar SVG images'
             : 'إنشاء صور SVG تقويم سنوي جميلة وقابلة للتخصيص'}
         </p>
       </header>
-      
+
       <main className="app-content">
         <ControlPanel
           year={year}
@@ -65,18 +103,32 @@ function App() {
           setDayBorders={setDayBorders}
           daySpacing={daySpacing}
           setDaySpacing={setDaySpacing}
+          fontId={fontId}
+          setFontId={setFontId}
+          onResetOptions={handleResetOptions}
           pngQuality={pngQuality}
           setPngQuality={setPngQuality}
+          showEventsTable={showEventsTable}
+          setShowEventsTable={setShowEventsTable}
+          eventsTableColumns={eventsTableColumns}
+          setEventsTableColumns={setEventsTableColumns}
+          notesTable={notesTable}
+          setNotesTable={setNotesTable}
+          pdfSize={pdfSize}
+          setPdfSize={setPdfSize}
+          pdfOrientation={pdfOrientation}
+          setPdfOrientation={setPdfOrientation}
           translations={translations}
         />
-        
+
         <EventsManager
           events={events}
           setEvents={setEvents}
           year={year}
           translations={translations}
+          language={language}
         />
-        
+
         <PreviewSection
           year={year}
           layout={layout}
@@ -89,17 +141,23 @@ function App() {
           roundedCorners={roundedCorners}
           dayBorders={dayBorders}
           daySpacing={daySpacing}
+          showEventsTable={showEventsTable}
+          eventsTableColumns={eventsTableColumns}
+          notesTable={notesTable}
+          fontId={fontId}
           pngQuality={pngQuality}
+          pdfSize={pdfSize}
+          pdfOrientation={pdfOrientation}
           translations={translations}
           language={language}
         />
       </main>
-      
+
       <footer className="app-footer">
         <p>
           {language === 'en'
             ? '© 2026 Calendar SVG Creator. Built with React & Vite.'
-            : '© 2026 منشئ تقويم SVG. تم البناء باستخدام React و Vite.'}
+            : '© ٢٠٢٦ منشئ تقويم SVG. تم البناء باستخدام React و Vite.'}
         </p>
       </footer>
     </div>
