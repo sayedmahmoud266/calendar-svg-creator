@@ -6,7 +6,17 @@ import { useTranslation } from './translations';
 import { refreshHolidayEvents } from './utils/holidayUtils';
 import { usePersistentState, oneOf, isBoolean, detectLanguage, clearSettings } from './utils/storage';
 import { FONT_OPTIONS } from './fonts';
-import { DEFAULT_TEXT_STYLE, TEXT_STYLE_LIMITS } from './utils/calendarUtils';
+import {
+  DEFAULT_TEXT_STYLE,
+  TEXT_STYLE_LIMITS,
+  DEFAULT_MONTH_SPACING,
+  MONTH_SPACING_LIMITS,
+  DEFAULT_TITLE_SPACING,
+  TITLE_SPACING_LIMITS,
+  CAPTION_SIZE_LIMITS,
+  DEFAULT_SUBTITLE,
+  DEFAULT_FOOTER
+} from './utils/calendarUtils';
 import './App.css';
 
 const DEFAULT_YEAR = 2027;
@@ -23,8 +33,21 @@ const validEvents = (value) =>
 const validNotesTable = (value) =>
   value && typeof value === 'object' ? { ...DEFAULT_NOTES_TABLE, ...value } : undefined;
 const nameFormat = oneOf('full', 'abbreviated', 'initials');
+const SIDEBAR_TABS = ['general', 'events', 'export'];
 const clampToLimit = (value, { min, max }, fallback) =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+const validMonthSpacing = (value) => clampToLimit(value, MONTH_SPACING_LIMITS, undefined);
+const validTitleSpacing = (value) => clampToLimit(value, TITLE_SPACING_LIMITS, undefined);
+// Subtitle and footer: { text, size } (+ enabled for the footer); bad fields fall back to the defaults
+const validCaption = (defaults) => (value) =>
+  value && typeof value === 'object'
+    ? {
+        ...defaults,
+        ...(typeof value.enabled === 'boolean' && 'enabled' in defaults ? { enabled: value.enabled } : {}),
+        text: typeof value.text === 'string' ? value.text : defaults.text,
+        size: clampToLimit(value.size, CAPTION_SIZE_LIMITS, defaults.size)
+      }
+    : undefined;
 const validTextStyle = (value) =>
   value && typeof value === 'object'
     ? {
@@ -52,12 +75,19 @@ function App() {
   const [fontId, setFontId] = usePersistentState('font', 'system', oneOf(...FONT_OPTIONS.map(font => font.id)));
   // Bigger, bolder, pure black text for people who find the default numbers too small
   const [textStyle, setTextStyle] = usePersistentState('textStyle', DEFAULT_TEXT_STYLE, validTextStyle);
+  const [monthSpacing, setMonthSpacing] = usePersistentState('monthSpacing', DEFAULT_MONTH_SPACING, validMonthSpacing);
+  const [titleSpacing, setTitleSpacing] = usePersistentState('titleSpacing', DEFAULT_TITLE_SPACING, validTitleSpacing);
+  const [subtitle, setSubtitle] = usePersistentState('subtitle', DEFAULT_SUBTITLE, validCaption(DEFAULT_SUBTITLE));
+  const [footer, setFooter] = usePersistentState('footer', DEFAULT_FOOTER, validCaption(DEFAULT_FOOTER));
   const [pngQuality, setPngQuality] = usePersistentState('pngQuality', '4k', oneOf('hd', '2k', '4k', '8k'));
   const [pdfSize, setPdfSize] = usePersistentState('pdfSize', 'a4', oneOf('a3', 'a4', 'a5'));
   const [pdfOrientation, setPdfOrientation] = usePersistentState('pdfOrientation', 'auto', oneOf('auto', 'portrait', 'landscape'));
   const [showEventsTable, setShowEventsTable] = usePersistentState('showEventsTable', false, isBoolean);
   const [eventsTableColumns, setEventsTableColumns] = usePersistentState('eventsTableColumns', 3, oneOf(1, 2, 3, 4));
   const [notesTable, setNotesTable] = usePersistentState('notesTable', DEFAULT_NOTES_TABLE, validNotesTable);
+  // Which sidebar tab is open, and whether the preview fits the whole calendar on screen or fills the width
+  const [sidebarTab, setSidebarTab] = usePersistentState('sidebarTab', 'general', oneOf(...SIDEBAR_TABS));
+  const [previewFit, setPreviewFit] = usePersistentState('previewFit', 'screen', oneOf('screen', 'width'));
 
   const translations = useTranslation(language);
 
@@ -81,69 +111,119 @@ function App() {
     setEvents(prev => refreshHolidayEvents(prev, numericYear));
   }, [year]);
 
+  const tabLabels = {
+    general: translations.tabGeneral,
+    events: translations.events,
+    export: translations.tabExport
+  };
+
   return (
     <div className="app">
-      <header className="app-header">
-        <h1>{translations.title}</h1>
-        <p className="subtitle">
-          {language === 'en'
-            ? 'Create beautiful, customizable yearly calendar SVG images'
-            : 'إنشاء صور SVG تقويم سنوي جميلة وقابلة للتخصيص'}
-        </p>
-      </header>
+      {/* Options: scrolls on its own, next to the preview */}
+      <aside className="sidebar">
+        <header className="sidebar-header">
+          <div className="sidebar-title">
+            <h1>{translations.title}</h1>
+            <p className="subtitle">{translations.subtitle}</p>
+          </div>
+          <div className="sidebar-actions">
+            <select
+              aria-label={translations.language}
+              className="language-select"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+            >
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+            </select>
+            <button type="button" className="reset-btn" onClick={handleResetOptions}>
+              ↺ {translations.resetOptions}
+            </button>
+          </div>
+        </header>
 
-      <main className="app-content">
-        <ControlPanel
-          year={year}
-          setYear={setYear}
-          layout={layout}
-          setLayout={setLayout}
-          daysPosition={daysPosition}
-          setDaysPosition={setDaysPosition}
-          color={color}
-          setColor={setColor}
-          dayNameFormat={dayNameFormat}
-          setDayNameFormat={setDayNameFormat}
-          monthNameFormat={monthNameFormat}
-          setMonthNameFormat={setMonthNameFormat}
-          weekStartsOn={weekStartsOn}
-          setWeekStartsOn={setWeekStartsOn}
-          language={language}
-          setLanguage={setLanguage}
-          roundedCorners={roundedCorners}
-          setRoundedCorners={setRoundedCorners}
-          dayBorders={dayBorders}
-          setDayBorders={setDayBorders}
-          daySpacing={daySpacing}
-          setDaySpacing={setDaySpacing}
-          fontId={fontId}
-          setFontId={setFontId}
-          textStyle={textStyle}
-          setTextStyle={setTextStyle}
-          onResetOptions={handleResetOptions}
-          pngQuality={pngQuality}
-          setPngQuality={setPngQuality}
-          showEventsTable={showEventsTable}
-          setShowEventsTable={setShowEventsTable}
-          eventsTableColumns={eventsTableColumns}
-          setEventsTableColumns={setEventsTableColumns}
-          notesTable={notesTable}
-          setNotesTable={setNotesTable}
-          pdfSize={pdfSize}
-          setPdfSize={setPdfSize}
-          pdfOrientation={pdfOrientation}
-          setPdfOrientation={setPdfOrientation}
-          translations={translations}
-        />
+        <nav className="sidebar-tabs" role="tablist">
+          {SIDEBAR_TABS.map(tab => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              id={`tab-${tab}`}
+              aria-selected={sidebarTab === tab}
+              aria-controls="sidebar-panel"
+              className={`sidebar-tab${sidebarTab === tab ? ' active' : ''}`}
+              onClick={() => setSidebarTab(tab)}
+            >
+              {tabLabels[tab]}
+            </button>
+          ))}
+        </nav>
 
-        <EventsManager
-          events={events}
-          setEvents={setEvents}
-          year={year}
-          translations={translations}
-          language={language}
-        />
+        <div className="sidebar-body" id="sidebar-panel" role="tabpanel" aria-labelledby={`tab-${sidebarTab}`}>
+          {sidebarTab === 'events' ? (
+            <EventsManager
+              events={events}
+              setEvents={setEvents}
+              year={year}
+              translations={translations}
+              language={language}
+            />
+          ) : (
+            <ControlPanel
+              section={sidebarTab}
+              year={year}
+              setYear={setYear}
+              layout={layout}
+              setLayout={setLayout}
+              daysPosition={daysPosition}
+              setDaysPosition={setDaysPosition}
+              color={color}
+              setColor={setColor}
+              dayNameFormat={dayNameFormat}
+              setDayNameFormat={setDayNameFormat}
+              monthNameFormat={monthNameFormat}
+              setMonthNameFormat={setMonthNameFormat}
+              weekStartsOn={weekStartsOn}
+              setWeekStartsOn={setWeekStartsOn}
+              language={language}
+              roundedCorners={roundedCorners}
+              setRoundedCorners={setRoundedCorners}
+              dayBorders={dayBorders}
+              setDayBorders={setDayBorders}
+              daySpacing={daySpacing}
+              setDaySpacing={setDaySpacing}
+              fontId={fontId}
+              setFontId={setFontId}
+              textStyle={textStyle}
+              setTextStyle={setTextStyle}
+              monthSpacing={monthSpacing}
+              setMonthSpacing={setMonthSpacing}
+              titleSpacing={titleSpacing}
+              setTitleSpacing={setTitleSpacing}
+              subtitle={subtitle}
+              setSubtitle={setSubtitle}
+              footer={footer}
+              setFooter={setFooter}
+              pngQuality={pngQuality}
+              setPngQuality={setPngQuality}
+              showEventsTable={showEventsTable}
+              setShowEventsTable={setShowEventsTable}
+              eventsTableColumns={eventsTableColumns}
+              setEventsTableColumns={setEventsTableColumns}
+              notesTable={notesTable}
+              setNotesTable={setNotesTable}
+              pdfSize={pdfSize}
+              setPdfSize={setPdfSize}
+              pdfOrientation={pdfOrientation}
+              setPdfOrientation={setPdfOrientation}
+              translations={translations}
+            />
+          )}
+        </div>
+      </aside>
 
+      {/* Preview: always in view while options change */}
+      <main className="workspace">
         <PreviewSection
           year={year}
           layout={layout}
@@ -161,21 +241,23 @@ function App() {
           notesTable={notesTable}
           fontId={fontId}
           textStyle={textStyle}
+          monthSpacing={monthSpacing}
+          titleSpacing={titleSpacing}
+          subtitle={subtitle}
+          footer={footer}
           pngQuality={pngQuality}
           pdfSize={pdfSize}
           pdfOrientation={pdfOrientation}
+          previewFit={previewFit}
+          setPreviewFit={setPreviewFit}
           translations={translations}
           language={language}
         />
-      </main>
 
-      <footer className="app-footer">
-        <p>
-          {language === 'en'
-            ? '© 2026 Calendar SVG Creator. Built with React & Vite.'
-            : '© ٢٠٢٦ منشئ تقويم SVG. تم البناء باستخدام React و Vite.'}
-        </p>
-      </footer>
+        <footer className="app-footer">
+          <p>{translations.footer}</p>
+        </footer>
+      </main>
     </div>
   );
 }

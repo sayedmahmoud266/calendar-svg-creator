@@ -23,15 +23,34 @@ const downloadBlob = (blob, filename) => {
 };
 
 /**
+ * Make the drawing taller so it has the given width / height ratio: the footer moves to the new
+ * bottom edge and the rest of the calendar is centred in the space above it. Used for PDFs, so
+ * the footer is printed at the bottom of the page instead of right under the calendar.
+ */
+const stretchToAspect = (svgClone, aspectRatio) => {
+  const [, , width, height] = svgClone.getAttribute('viewBox').split(/\s+/).map(Number);
+  const newHeight = width / aspectRatio;
+  const extra = newHeight - height;
+  if (extra <= 0) return;
+  svgClone.setAttribute('height', newHeight);
+  svgClone.setAttribute('viewBox', `0 0 ${width} ${newHeight}`);
+  svgClone.querySelector('[data-role="background"]')?.setAttribute('height', newHeight);
+  svgClone.querySelector('[data-role="content"]')?.setAttribute('transform', `translate(0, ${extra / 2})`);
+  svgClone.querySelector('[data-role="footer"]')?.setAttribute('transform', `translate(0, ${extra})`);
+};
+
+/**
  * Turn the calendar into a standalone SVG document, with the chosen font embedded so it looks
  * the same outside the app. With `whiteBackground`, the calendar's grey background is replaced
- * with white (used for PDFs so printing doesn't waste ink).
+ * with white (used for PDFs so printing doesn't waste ink). With `aspectRatio`, the drawing is
+ * made taller to that shape (see stretchToAspect).
  */
-const serializeSvg = async (svgElement, fontId, { whiteBackground = false } = {}) => {
+const serializeSvg = async (svgElement, fontId, { whiteBackground = false, aspectRatio = null } = {}) => {
   const svgClone = svgElement.cloneNode(true);
   if (whiteBackground) {
     svgClone.querySelector('[data-role="background"]')?.setAttribute('fill', 'white');
   }
+  if (aspectRatio) stretchToAspect(svgClone, aspectRatio);
   const fontCss = await getEmbeddedFontCss(fontId);
   if (fontCss) {
     const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
@@ -88,6 +107,12 @@ const PreviewSection = ({
   pdfOrientation,
   fontId,
   textStyle,
+  monthSpacing,
+  titleSpacing,
+  subtitle,
+  footer,
+  previewFit,
+  setPreviewFit,
   translations,
   language
 }) => {
@@ -143,16 +168,26 @@ const PreviewSection = ({
       const pageWidth = orientation === 'landscape' ? paper.height : paper.width;
       const pageHeight = orientation === 'landscape' ? paper.width : paper.height;
 
+      // If the page is taller than the calendar, the drawing is stretched to the page's shape so
+      // the footer lands at the bottom of the page (the calendar is centred above it)
+      const pageAspect = pageWidth / pageHeight;
+      const hasFooter = Boolean(svgElement.querySelector('[data-role="footer"]'));
+      const stretch = hasFooter && aspectRatio > pageAspect;
+      const imageAspect = stretch ? pageAspect : aspectRatio;
+
       // Largest size that fits on the page with no margins, centred.
       // The calendar's own edge padding keeps content a few millimetres from the paper edge.
-      const imageWidth = Math.min(pageWidth, pageHeight * aspectRatio);
-      const imageHeight = imageWidth / aspectRatio;
+      const imageWidth = Math.min(pageWidth, pageHeight * imageAspect);
+      const imageHeight = imageWidth / imageAspect;
       const x = (pageWidth - imageWidth) / 2;
       const y = (pageHeight - imageHeight) / 2;
 
       // Rendered as a high-resolution image so Arabic text is shaped exactly as in the preview
       const pxPerMm = PDF_DPI / 25.4;
-      const svgString = await serializeSvg(svgElement, fontId, { whiteBackground: true });
+      const svgString = await serializeSvg(svgElement, fontId, {
+        whiteBackground: true,
+        aspectRatio: stretch ? pageAspect : null
+      });
       const canvas = await renderSvgToCanvas(svgString, imageWidth * pxPerMm, imageHeight * pxPerMm);
 
       const pdf = new jsPDF({ orientation, unit: 'mm', format: pdfSize });
@@ -164,23 +199,45 @@ const PreviewSection = ({
   };
 
   return (
-    <div className="preview-section">
+    <div className={`preview-section fit-${previewFit}`}>
       <div className="preview-header">
-        <h2>{translations.preview}</h2>
+        <div className="preview-title">
+          <h2>{translations.preview}</h2>
+          <div className="fit-toggle" role="group" aria-label={translations.preview}>
+            {['screen', 'width'].map(fit => (
+              <button
+                key={fit}
+                type="button"
+                className={`fit-option${previewFit === fit ? ' active' : ''}`}
+                aria-pressed={previewFit === fit}
+                onClick={() => setPreviewFit(fit)}
+              >
+                {fit === 'screen' ? translations.fitScreen : translations.fitWidth}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="download-buttons">
           <button onClick={handleDownloadSVG} className="download-btn">
-            📥 {translations.downloadSVG}
+            📥 <span className="label-long">{translations.downloadSVG}</span>
+            <span className="label-short">SVG</span>
           </button>
           <button onClick={handleDownloadPNG} className="download-btn">
-            🖼️ {translations.downloadPNG}
+            🖼️ <span className="label-long">{translations.downloadPNG}</span>
+            <span className="label-short">PNG</span>
           </button>
           <button onClick={handleDownloadPDF} className="download-btn" disabled={creatingPDF}>
-            📄 {creatingPDF ? translations.creatingPDF : `${translations.downloadPDF} (${pdfSize.toUpperCase()})`}
+            📄 {creatingPDF ? translations.creatingPDF : (
+              <>
+                <span className="label-long">{translations.downloadPDF} ({pdfSize.toUpperCase()})</span>
+                <span className="label-short">PDF ({pdfSize.toUpperCase()})</span>
+              </>
+            )}
           </button>
         </div>
       </div>
 
-      <div className="preview-container" ref={svgRef}>
+      <div className={`preview-container fit-${previewFit}`} ref={svgRef}>
         <CalendarSVG
           year={year}
           layout={layout}
@@ -198,6 +255,10 @@ const PreviewSection = ({
           notesTable={notesTable}
           fontId={fontId}
           textStyle={textStyle}
+          monthSpacing={monthSpacing}
+          titleSpacing={titleSpacing}
+          subtitle={subtitle}
+          footer={footer}
           translations={translations}
           language={language}
         />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { generateYearCalendar, hasEvent, localizeDigits, formatDateRange, NOTES_LIMITS, TEXT_STYLE_LIMITS } from '../utils/calendarUtils';
+import { generateYearCalendar, hasEvent, localizeDigits, formatDateRange, NOTES_LIMITS, TEXT_STYLE_LIMITS, MONTH_SPACING_LIMITS, TITLE_SPACING_LIMITS, CAPTION_SIZE_LIMITS } from '../utils/calendarUtils';
 import { sortEvents } from '../utils/holidayUtils';
 import { getFontStack, loadFont } from '../fonts';
 
@@ -47,6 +47,10 @@ const CalendarSVG = ({
   notesTable,
   fontId,
   textStyle,
+  monthSpacing,
+  titleSpacing,
+  subtitle,
+  footer,
   translations,
   language
 }) => {
@@ -95,12 +99,43 @@ const CalendarSVG = ({
   // SVG dimensions
   const monthWidth = 280;
   const monthHeight = daysPosition === 'top' ? 240 : 260;
-  const padding = 20;
-  const totalWidth = cols * monthWidth + (cols + 1) * padding;
-  
-  // Sections below the months (events table, notes table) stack downwards from here
-  const monthsBottom = 100 + rows * (monthHeight + padding);
+  const padding = 20; // margin around the whole calendar
+  // Space between the months (and between the months and the tables under them); 0 = they touch
+  const gap = (padding * clampInt(monthSpacing, MONTH_SPACING_LIMITS.min, MONTH_SPACING_LIMITS.max, 100)) / 100;
+  const totalWidth = cols * monthWidth + (cols - 1) * gap + 2 * padding;
   const contentWidth = totalWidth - 2 * padding;
+  
+  // Subtitle and footer sizes are a percentage of the normal day number size (12). Text too long
+  // for the page is shrunk until it fits on one line.
+  const captionSize = (caption, fallback, text, weight) => {
+    const size = (12 * clampInt(caption?.size, CAPTION_SIZE_LIMITS.min, CAPTION_SIZE_LIMITS.max, fallback)) / 100;
+    if (!text) return size;
+    const width = measureText(text, `${weight} ${size}px ${fontStack}`);
+    return width > contentWidth ? Math.floor((size * contentWidth * 10) / width) / 10 : size;
+  };
+  const subtitleText = subtitle?.text?.trim() || '';
+  const subtitleSize = captionSize(subtitle, 150, subtitleText, 600);
+  const footerText = footer?.enabled ? footer.text?.trim() || translations.footerDefault : '';
+  const footerSize = captionSize(footer, 75, footerText, 'normal');
+  
+  // Year title: the space above and below it shrinks with the title spacing option. At 0 the year
+  // keeps the calendar's normal edge margin above it and a small gap below it.
+  const titleSize = 36;
+  const titleScale = clampInt(titleSpacing, TITLE_SPACING_LIMITS.min, TITLE_SPACING_LIMITS.max, 100) / 100;
+  const titleTop = padding + 17 * titleScale; // top of the digits
+  const titleDigitsHeight = 26; // about 0.72 of the font size
+  const titleY = titleTop + titleDigitsHeight / 2;
+  let titleBottom = titleTop + titleDigitsHeight;
+  // Optional subtitle, just under the year
+  let subtitleY = 0;
+  if (subtitleText) {
+    const subtitleLine = subtitleSize * 1.3;
+    titleBottom += 4 + 8 * titleScale;
+    subtitleY = titleBottom + subtitleLine / 2;
+    titleBottom += subtitleLine;
+  }
+  const monthsTop = titleBottom + 8 + 49 * titleScale; // 120 at normal spacing with no subtitle
+  const monthsBottom = monthsTop + rows * monthHeight + (rows - 1) * gap;
   const sectionTitleHeight = 44;
   const sectionPadding = 16;
   
@@ -125,12 +160,17 @@ const CalendarSVG = ({
     ? sectionTitleHeight + notesRows * notesRowHeight + sectionPadding
     : 0;
   
-  let cursorY = monthsBottom + padding;
-  const eventsTableY = cursorY;
-  if (eventsTableHeight) cursorY += eventsTableHeight + padding;
-  const notesTableY = cursorY;
-  if (notesTableHeight) cursorY += notesTableHeight + padding;
-  const totalHeight = cursorY;
+  // Sections below the months (events table, notes table) stack downwards from here
+  let cursorY = monthsBottom;
+  const eventsTableY = cursorY + gap;
+  if (eventsTableHeight) cursorY = eventsTableY + eventsTableHeight;
+  const notesTableY = cursorY + gap;
+  if (notesTableHeight) cursorY = notesTableY + notesTableHeight;
+  
+  // Footer: always the last line of the drawing (and moved to the bottom of the page in PDFs)
+  const footerLine = footerSize * 1.5;
+  const footerY = cursorY + 6 + footerLine / 2;
+  const totalHeight = footerText ? cursorY + 6 + footerLine + 8 : cursorY + padding;
   
   // Get day names
   const getDayNames = () => {
@@ -163,8 +203,8 @@ const CalendarSVG = ({
     // For RTL, reverse the column order
     const visualCol = isRTL ? (cols - 1 - (monthIndex % cols)) : (monthIndex % cols);
     const row = Math.floor(monthIndex / cols);
-    const x = padding + visualCol * (monthWidth + padding);
-    const y = 100 + padding + row * (monthHeight + padding);
+    const x = padding + visualCol * (monthWidth + gap);
+    const y = monthsTop + row * (monthHeight + gap);
     
     const cellSize = daysPosition === 'top' ? 32 : 30;
     const headerHeight = 35;
@@ -476,32 +516,66 @@ const CalendarSVG = ({
       xmlns="http://www.w3.org/2000/svg"
       // Set here so downloaded SVG/PNG/PDF files use the same font as the preview
       fontFamily={fontStack}
-      style={{ maxWidth: '100%', height: 'auto' }}
     >
       {/* Background */}
       <rect data-role="background" width={totalWidth} height={totalHeight} fill="#f8f9fa" />
       
-      {/* Title */}
-      <text
-        x={totalWidth / 2}
-        y="50"
-        textAnchor="middle"
-        dominantBaseline="middle"
-        fill={color}
-        fontSize="36"
-        fontWeight="bold"
-      >
-        {localizeDigits(year, language)}
-      </text>
+      {/* Everything except the footer (moved as one piece when a PDF page is taller than the calendar) */}
+      <g data-role="content">
+        {/* Title */}
+        <text
+          x={totalWidth / 2}
+          y={titleY}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fill={color}
+          fontSize={titleSize}
+          fontWeight="bold"
+        >
+          {localizeDigits(year, language)}
+        </text>
       
-      {/* Months */}
-      {months.map((monthData, index) => renderMonth(monthData, index))}
+        {/* Subtitle */}
+        {subtitleText && (
+          <text
+            x={totalWidth / 2}
+            y={subtitleY}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill={color}
+            fontSize={subtitleSize}
+            fontWeight="600"
+            {...thicken(color, subtitleSize)}
+          >
+            {subtitleText}
+          </text>
+        )}
       
-      {/* Events & holidays table */}
-      {eventsTableHeight > 0 && renderEventsTable()}
+        {/* Months */}
+        {months.map((monthData, index) => renderMonth(monthData, index))}
       
-      {/* Empty notes table */}
-      {notesTableHeight > 0 && renderNotesTable()}
+        {/* Events & holidays table */}
+        {eventsTableHeight > 0 && renderEventsTable()}
+      
+        {/* Empty notes table */}
+        {notesTableHeight > 0 && renderNotesTable()}
+      </g>
+      
+      {/* Footer */}
+      {footerText && (
+        <g data-role="footer">
+          <text
+            x={totalWidth / 2}
+            y={footerY}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="#777"
+            fontSize={footerSize}
+          >
+            {footerText}
+          </text>
+        </g>
+      )}
     </svg>
   );
 };

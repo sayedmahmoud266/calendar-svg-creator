@@ -12,7 +12,8 @@ A modern, feature-rich web application for generating customizable yearly calend
 - **Year Input**: Generate calendars for any year between 1900-2100 (defaults to 2027)
 - **SVG Generation**: Creates high-quality, scalable vector graphics calendars
 - **Download Options**: Export calendars as SVG, PNG (HD to 8K), or print-ready PDF (A3, A4, A5; portrait, landscape, or automatic orientation at 300 DPI)
-- **Live Preview**: See changes in real-time before downloading
+- **Live Preview**: See changes in real-time before downloading; the options sit in a sidebar next to the preview, so you never have to scroll between them (on phones the preview sits on top)
+- **Fit to Screen / Fit to Width**: Show the whole calendar at once, or fill the width to look at the details
 - **Remembers Your Choices**: All options and events are saved in the browser and restored after a refresh; a Reset button restores the defaults (keeping events)
 
 ### Customization Options
@@ -20,6 +21,10 @@ A modern, feature-rich web application for generating customizable yearly calend
 #### Layout & Design
 - **4×3 or 3×4 Layouts**: Choose between 4 columns × 3 rows or 3 columns × 4 rows
 - **Day Position**: Display day names on top or on the side of each month
+- **Space Between Months**: Shrink the gaps between the months, all the way down to none, for a more compact calendar
+- **Space Around the Year**: Shrink the space above and below the year title
+- **Subtitle**: Optional line of text between the year and the months, with its own size slider
+- **Footer**: A small line at the very bottom of the image or page (by default "Designed by sayedmahmoud266.github.io/calendar-svg-creator"); change the text, size, or turn it off
 - **Color Picker**: Customize the calendar's color scheme to match your preferences
 - **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 
@@ -101,16 +106,12 @@ The site path is set by `base` in `vite.config.js`. If the repository is renamed
 
 ## 🎨 Usage
 
-1. **Select Year**: Enter the year you want to generate a calendar for (or leave blank for current year)
-2. **Customize Layout**: Choose your preferred layout (4×3 or 3×4)
-3. **Choose Day Position**: Decide whether to show days on top or on the side
-4. **Pick Colors**: Use the color picker to select your preferred color scheme
-5. **Format Names**: Select how you want day and month names displayed
-6. **Set Week Start**: Choose which day the week should start on
-7. **Add Holidays & Events**: (Optional) Pick a public holiday list (Egypt, Saudi Arabia, International) and add it, and/or add your own events
-8. **Preview**: View your calendar in the preview section
-9. **Extra Tables**: (Optional) Turn on the events table and/or the notes table under the calendar
-10. **Download**: Save your calendar as SVG, PNG, or PDF (pick the page size and orientation first)
+The options are in a sidebar with three tabs; the preview next to it updates as you change them.
+
+1. **Calendar tab**: Set the year and the first day of the week, the layout (4×3 or 3×4), where the day names go, the font and name formats, text size and boldness (High Visibility), colors and style, and the optional events and notes tables
+2. **Events & Holidays tab**: (Optional) Pick a public holiday list (Egypt, Saudi Arabia, International) and add it, and/or add your own events
+3. **Download tab**: Pick the PNG quality and the PDF page size and orientation
+4. **Download**: Save your calendar as SVG, PNG, or PDF with the buttons above the preview
 
 ## 🌍 Multi-language Support
 
@@ -167,7 +168,7 @@ calendar-svg-creator/
 Generates the SVG representation of the calendar based on provided configurations.
 
 ### ControlPanel
-Provides all customization options including layout, colors, formatting, and language selection.
+The options in the sidebar's Calendar and Download tabs (layout, colors, text, extra tables, and download settings). The sidebar itself, with its tabs and language selector, is in `App.jsx`.
 
 ### EventsManager
 Handles adding, displaying, and removing custom events, and adding whole public holiday lists at once.
@@ -175,7 +176,7 @@ Handles adding, displaying, and removing custom events, and adding whole public 
 > **Note on holiday dates:** Islamic holidays are calculated with the Umm al-Qura calendar (Saudi Arabia's official calendar) and can differ by a day from moon-sighting announcements. Governments also sometimes move holidays to another weekday by decree (Egypt often moves them to Thursday). Edit `src/data/holidays.js` to change the lists.
 
 ### PreviewSection
-Displays the live preview of the calendar and provides download functionality.
+Displays the live preview of the calendar (fit to screen or to width) and provides download functionality.
 
 ## 🤝 Contributing
 

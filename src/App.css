@@ -1,59 +1,176 @@
+/*
+ * Two panes that each scroll on their own: the options sidebar and the preview.
+ * The page itself never scrolls, so the preview stays in view while options change.
+ */
 .app {
-  min-height: 100vh;
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: 420px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  background: white;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.15);
+  z-index: 1;
 }
 
-.app-header {
-  text-align: center;
-  padding: 2rem 1rem;
+.sidebar-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  margin-bottom: 2rem;
 }
 
-.app-header h1 {
-  font-size: 2.5rem;
-  margin-bottom: 0.5rem;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+.sidebar-title h1 {
+  font-size: 1.35rem;
+  line-height: 1.2;
 }
 
 .subtitle {
-  font-size: 1.1rem;
-  opacity: 0.95;
-  max-width: 600px;
-  margin: 0 auto;
+  font-size: 0.85rem;
+  opacity: 0.9;
+  margin-top: 0.2rem;
 }
 
-.app-content {
+.sidebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.language-select,
+.reset-btn {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.language-select option {
+  color: #333;
+}
+
+.reset-btn:hover,
+.language-select:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid #e6e6e6;
+  padding: 0 0.75rem;
+  flex-shrink: 0;
+}
+
+.sidebar-tab {
   flex: 1;
+  padding: 0.85rem 0.25rem;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  color: #777;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sidebar-tab:hover {
+  color: #667eea;
+}
+
+.sidebar-tab.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
+
+.sidebar-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem;
+}
+
+/* ---------- Preview ---------- */
+.workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 1rem;
+  padding: 1.5rem;
 }
 
 .app-footer {
   text-align: center;
-  padding: 2rem 1rem;
   color: white;
-  margin-top: 2rem;
-  opacity: 0.9;
+  opacity: 0.85;
+  font-size: 0.8rem;
 }
 
-.app-footer p {
-  font-size: 0.9rem;
-}
-
-@media (max-width: 768px) {
-  .app-header h1 {
-    font-size: 2rem;
+/* Medium screens: narrower sidebar */
+@media (max-width: 1100px) {
+  .sidebar {
+    width: 360px;
   }
-  
-  .subtitle {
+}
+
+/* Phones and small tablets: preview on top, options scroll underneath */
+@media (max-width: 860px) {
+  .app {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: auto;
+    flex: 1;
+  }
+
+  .workspace {
+    order: -1;
+    flex: 0 0 45%;
+    padding: 0.75rem;
+  }
+
+  .sidebar-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+  }
+
+  .sidebar-title h1 {
     font-size: 1rem;
   }
-}
 
-[dir="rtl"] .app-header,
-[dir="rtl"] .app-footer {
-  text-align: center;
+  .sidebar-actions {
+    flex-wrap: nowrap;
+  }
+
+  .language-select,
+  .reset-btn {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .subtitle,
+  .app-footer {
+    display: none;
+  }
 }

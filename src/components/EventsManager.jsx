@@ -84,8 +84,6 @@ const EventsManager = ({ events, setEvents, year, translations, language }) => {
 
   return (
     <div className="events-manager">
-      <h2>{translations.events}</h2>
-
       {/* Prepared holiday lists */}
       <section className="holiday-presets">
         <h3>{translations.holidayPresets}</h3>

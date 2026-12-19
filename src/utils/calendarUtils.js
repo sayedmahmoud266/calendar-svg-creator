@@ -126,3 +126,23 @@ export const NOTES_LIMITS = { rows: { min: 1, max: 50 }, columns: { min: 1, max:
  */
 export const TEXT_STYLE_LIMITS = { size: { min: 100, max: 180, step: 5 }, boldness: { min: 0, max: 100, step: 5 } };
 export const DEFAULT_TEXT_STYLE = { size: 100, boldness: 0, pureBlack: false };
+
+/** Space between the months, as a percentage of the normal space (0 = the months touch) */
+export const MONTH_SPACING_LIMITS = { min: 0, max: 100, step: 5 };
+export const DEFAULT_MONTH_SPACING = 100;
+
+/** Space above and below the year title, as a percentage of the normal space */
+export const TITLE_SPACING_LIMITS = { min: 0, max: 100, step: 5 };
+export const DEFAULT_TITLE_SPACING = 100;
+
+/** Where the app is published; used in the default footer */
+export const APP_URL = 'sayedmahmoud266.github.io/calendar-svg-creator';
+
+/**
+ * Subtitle (between the year and the months) and footer (at the very bottom).
+ * `size` is a percentage of the normal day number size. Empty footer text means the default
+ * "Designed by …" line; empty subtitle text means no subtitle.
+ */
+export const CAPTION_SIZE_LIMITS = { min: 50, max: 300, step: 5 };
+export const DEFAULT_SUBTITLE = { text: '', size: 150 };
+export const DEFAULT_FOOTER = { enabled: true, text: '', size: 75 };
