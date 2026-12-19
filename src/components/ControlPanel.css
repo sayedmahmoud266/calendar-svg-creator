@@ -212,3 +212,58 @@
   outline: none;
   border-color: #667eea;
 }
+
+.control-hint {
+  font-size: 0.85rem;
+  color: #777;
+  line-height: 1.4;
+}
+
+/* High visibility sliders */
+.slider-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.slider-label output {
+  font-weight: 700;
+  color: #667eea;
+  font-variant-numeric: tabular-nums;
+}
+
+.notes-settings input[type="range"] {
+  width: 100%;
+  accent-color: #667eea;
+  cursor: pointer;
+}
+
+.notes-settings .checkbox-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #667eea;
+  cursor: pointer;
+}
+
+.link-btn {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  color: #667eea;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link-btn:disabled {
+  color: #aaa;
+  cursor: default;
+}

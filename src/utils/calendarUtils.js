@@ -119,3 +119,10 @@ export const formatDateRange = (startDate, endDate, translations, language, opti
  * Allowed size of the empty notes table under the calendar
  */
 export const NOTES_LIMITS = { rows: { min: 1, max: 50 }, columns: { min: 1, max: 12 } };
+
+/**
+ * Text visibility: `size` is a percentage of the normal text size, `boldness` goes from
+ * 0 (normal) to 100 (extra bold), and `pureBlack` prints the day numbers in black instead of grey.
+ */
+export const TEXT_STYLE_LIMITS = { size: { min: 100, max: 180, step: 5 }, boldness: { min: 0, max: 100, step: 5 } };
+export const DEFAULT_TEXT_STYLE = { size: 100, boldness: 0, pureBlack: false };

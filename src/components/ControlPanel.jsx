@@ -1,5 +1,5 @@
 import React from 'react';
-import { NOTES_LIMITS, localizeDigits } from '../utils/calendarUtils';
+import { NOTES_LIMITS, TEXT_STYLE_LIMITS, DEFAULT_TEXT_STYLE, localizeDigits } from '../utils/calendarUtils';
 import { FONT_OPTIONS, getFontStack } from '../fonts';
 import './ControlPanel.css';
 
@@ -28,6 +28,8 @@ const ControlPanel = ({
   setDaySpacing,
   fontId,
   setFontId,
+  textStyle,
+  setTextStyle,
   onResetOptions,
   pngQuality,
   setPngQuality,
@@ -164,6 +166,66 @@ const ControlPanel = ({
               </option>
             ))}
           </select>
+        </div>
+
+        {/* High Visibility: text size, boldness and colour */}
+        <div className="control-group">
+          <label>{translations.highVisibility}</label>
+          <div className="notes-settings">
+            <label htmlFor="textSize">
+              <span className="slider-label">
+                {translations.textSize}
+                <output htmlFor="textSize">{localizeDigits(textStyle.size, language)}%</output>
+              </span>
+              <input
+                type="range"
+                id="textSize"
+                min={TEXT_STYLE_LIMITS.size.min}
+                max={TEXT_STYLE_LIMITS.size.max}
+                step={TEXT_STYLE_LIMITS.size.step}
+                value={textStyle.size}
+                onChange={(e) => setTextStyle({ ...textStyle, size: Number(e.target.value) })}
+              />
+            </label>
+            <label htmlFor="textBoldness">
+              <span className="slider-label">
+                {translations.textBoldness}
+                <output htmlFor="textBoldness">
+                  {textStyle.boldness === 0 ? translations.normal : `${localizeDigits(textStyle.boldness, language)}%`}
+                </output>
+              </span>
+              <input
+                type="range"
+                id="textBoldness"
+                min={TEXT_STYLE_LIMITS.boldness.min}
+                max={TEXT_STYLE_LIMITS.boldness.max}
+                step={TEXT_STYLE_LIMITS.boldness.step}
+                value={textStyle.boldness}
+                onChange={(e) => setTextStyle({ ...textStyle, boldness: Number(e.target.value) })}
+              />
+            </label>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={textStyle.pureBlack}
+                onChange={(e) => setTextStyle({ ...textStyle, pureBlack: e.target.checked })}
+              />
+              {translations.pureBlackText}
+            </label>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => setTextStyle(DEFAULT_TEXT_STYLE)}
+              disabled={
+                textStyle.size === DEFAULT_TEXT_STYLE.size &&
+                textStyle.boldness === DEFAULT_TEXT_STYLE.boldness &&
+                textStyle.pureBlack === DEFAULT_TEXT_STYLE.pureBlack
+              }
+            >
+              {translations.resetTextStyle}
+            </button>
+          </div>
+          <small className="control-hint">{translations.highVisibilityHint}</small>
         </div>
 
         {/* Day Name Format */}

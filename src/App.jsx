@@ -6,6 +6,7 @@ import { useTranslation } from './translations';
 import { refreshHolidayEvents } from './utils/holidayUtils';
 import { usePersistentState, oneOf, isBoolean, detectLanguage, clearSettings } from './utils/storage';
 import { FONT_OPTIONS } from './fonts';
+import { DEFAULT_TEXT_STYLE, TEXT_STYLE_LIMITS } from './utils/calendarUtils';
 import './App.css';
 
 const DEFAULT_YEAR = 2027;
@@ -22,6 +23,16 @@ const validEvents = (value) =>
 const validNotesTable = (value) =>
   value && typeof value === 'object' ? { ...DEFAULT_NOTES_TABLE, ...value } : undefined;
 const nameFormat = oneOf('full', 'abbreviated', 'initials');
+const clampToLimit = (value, { min, max }, fallback) =>
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+const validTextStyle = (value) =>
+  value && typeof value === 'object'
+    ? {
+        size: clampToLimit(value.size, TEXT_STYLE_LIMITS.size, DEFAULT_TEXT_STYLE.size),
+        boldness: clampToLimit(value.boldness, TEXT_STYLE_LIMITS.boldness, DEFAULT_TEXT_STYLE.boldness),
+        pureBlack: typeof value.pureBlack === 'boolean' ? value.pureBlack : DEFAULT_TEXT_STYLE.pureBlack
+      }
+    : undefined;
 
 function App() {
   // All options are saved in localStorage and restored on the next visit
@@ -39,6 +50,8 @@ function App() {
   const [dayBorders, setDayBorders] = usePersistentState('dayBorders', false, isBoolean);
   const [daySpacing, setDaySpacing] = usePersistentState('daySpacing', true, isBoolean);
   const [fontId, setFontId] = usePersistentState('font', 'system', oneOf(...FONT_OPTIONS.map(font => font.id)));
+  // Bigger, bolder, pure black text for people who find the default numbers too small
+  const [textStyle, setTextStyle] = usePersistentState('textStyle', DEFAULT_TEXT_STYLE, validTextStyle);
   const [pngQuality, setPngQuality] = usePersistentState('pngQuality', '4k', oneOf('hd', '2k', '4k', '8k'));
   const [pdfSize, setPdfSize] = usePersistentState('pdfSize', 'a4', oneOf('a3', 'a4', 'a5'));
   const [pdfOrientation, setPdfOrientation] = usePersistentState('pdfOrientation', 'auto', oneOf('auto', 'portrait', 'landscape'));
@@ -105,6 +118,8 @@ function App() {
           setDaySpacing={setDaySpacing}
           fontId={fontId}
           setFontId={setFontId}
+          textStyle={textStyle}
+          setTextStyle={setTextStyle}
           onResetOptions={handleResetOptions}
           pngQuality={pngQuality}
           setPngQuality={setPngQuality}
@@ -145,6 +160,7 @@ function App() {
           eventsTableColumns={eventsTableColumns}
           notesTable={notesTable}
           fontId={fontId}
+          textStyle={textStyle}
           pngQuality={pngQuality}
           pdfSize={pdfSize}
           pdfOrientation={pdfOrientation}

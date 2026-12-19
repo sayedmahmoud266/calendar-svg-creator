@@ -27,6 +27,7 @@ A modern, feature-rich web application for generating customizable yearly calend
 - **Day Names**: Display as full (Monday), abbreviated (Mon), or initials (M)
 - **Month Names**: Display as full (January), abbreviated (Jan), or initials (J)
 - **Week Start**: Begin weeks on Saturday (default), Sunday, or Monday
+- **High Visibility**: Sliders to make the day numbers, day names, and month names larger (up to 180%) and bolder, plus an option to print the numbers in pure black, for anyone who finds the default text too small
 - **Calendar Font**: Choose from bundled Arabic + Latin fonts (Cairo, Tajawal, IBM Plex Sans Arabic, Almarai, Amiri, El Messiri) or the system font; the font is embedded in downloaded files
 
 #### Events & Holidays

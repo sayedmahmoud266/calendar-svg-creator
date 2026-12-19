@@ -87,6 +87,7 @@ const PreviewSection = ({
   pdfSize,
   pdfOrientation,
   fontId,
+  textStyle,
   translations,
   language
 }) => {
@@ -196,6 +197,7 @@ const PreviewSection = ({
           eventsTableColumns={eventsTableColumns}
           notesTable={notesTable}
           fontId={fontId}
+          textStyle={textStyle}
           translations={translations}
           language={language}
         />

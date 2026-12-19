@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { generateYearCalendar, hasEvent, localizeDigits, formatDateRange, NOTES_LIMITS } from '../utils/calendarUtils';
+import { generateYearCalendar, hasEvent, localizeDigits, formatDateRange, NOTES_LIMITS, TEXT_STYLE_LIMITS } from '../utils/calendarUtils';
 import { sortEvents } from '../utils/holidayUtils';
 import { getFontStack, loadFont } from '../fonts';
 
@@ -46,10 +46,32 @@ const CalendarSVG = ({
   eventsTableColumns,
   notesTable,
   fontId,
+  textStyle,
   translations,
   language
 }) => {
   const fontStack = getFontStack(fontId);
+  
+  
+  // High visibility: text size, boldness and colour, for people who find the default numbers too small.
+  // Day numbers grow the most; names and tables grow less so they still fit their boxes.
+  const { size: sizeLimits, boldness: boldnessLimits } = TEXT_STYLE_LIMITS;
+  const sizeScale = clampInt(textStyle?.size, sizeLimits.min, sizeLimits.max, 100) / 100;
+  const boldness = clampInt(textStyle?.boldness, boldnessLimits.min, boldnessLimits.max, 0) / 100;
+  const grow = (base, share = 1) => Math.round(base * (1 + (sizeScale - 1) * share) * 10) / 10;
+  const text = {
+    monthName: grow(18, 0.5),
+    dayName: grow(10, 0.6),
+    dayNumber: grow(12),
+    table: grow(12, 0.5),
+    ink: textStyle?.pureBlack ? '#000' : '#333'
+  };
+  // The bundled fonts only come in regular and bold, so boldness is added smoothly by outlining
+  // each letter in its own colour. Works with every font and in the SVG, PNG and PDF downloads.
+  const thicken = (fill, fontSize) =>
+    boldness > 0
+      ? { stroke: fill, strokeWidth: Math.round(fontSize * 0.08 * boldness * 100) / 100, strokeLinejoin: 'round' }
+      : {};
   
   // Re-render once the chosen font has loaded, so the events table is measured with the real font
   const [, setFontsLoaded] = useState(0);
@@ -90,7 +112,7 @@ const CalendarSVG = ({
     : [];
   const eventColumns = clampInt(eventsTableColumns, 1, 4, 3);
   const eventRowsPerColumn = Math.ceil(tableEvents.length / eventColumns);
-  const eventRowHeight = 24;
+  const eventRowHeight = Math.round(text.table * 2);
   const eventsTableHeight = tableEvents.length > 0
     ? sectionTitleHeight + eventRowsPerColumn * eventRowHeight + sectionPadding
     : 0;
@@ -122,6 +144,15 @@ const CalendarSVG = ({
   
   const dayNames = getDayNames();
   
+  // Day names on top grow with the text size only as far as their cells allow, so they never
+  // run into each other (but never shrink below the normal size)
+  if (daysPosition === 'top' && text.dayName > 10) {
+    const dayCellWidth = (monthWidth - 20) / 7;
+    const widest = Math.max(...dayNames.map(day => measureText(day, `600 ${text.dayName}px ${fontStack}`)));
+    const fitting = text.dayName * (dayCellWidth - 4) / (widest + text.dayName * 0.08 * boldness);
+    text.dayName = Math.max(10, Math.min(text.dayName, Math.floor(fitting * 10) / 10));
+  }
+  
   // Get month name
   const getMonthName = (monthIndex) => {
     return translations.months[monthNameFormat][monthIndex];
@@ -140,7 +171,7 @@ const CalendarSVG = ({
     const dayHeaderHeight = 20;
     
     // Calculate grid dimensions
-    const sideOffset = daysPosition === 'side' ? 30 : 0;
+    const sideOffset = daysPosition === 'side' ? Math.round(30 * text.dayName / 10) : 0;
     const topOffset = daysPosition === 'top' ? dayHeaderHeight : 0;
     const gridWidth = daysPosition === 'side' ? monthWidth - sideOffset - 20 : monthWidth - 20;
     const gridHeight = monthHeight - headerHeight - topOffset - 10;
@@ -171,8 +202,9 @@ const CalendarSVG = ({
           textAnchor="middle"
           dominantBaseline="middle"
           fill={color}
-          fontSize="18"
+          fontSize={text.monthName}
           fontWeight="bold"
+          {...thicken(color, text.monthName)}
         >
           {getMonthName(monthData.month)}
         </text>
@@ -191,8 +223,9 @@ const CalendarSVG = ({
                   textAnchor="middle"
                   dominantBaseline="middle"
                   fill={color}
-                  fontSize="10"
+                  fontSize={text.dayName}
                   fontWeight="600"
+                  {...thicken(color, text.dayName)}
                 >
                   {day}
                 </text>
@@ -214,8 +247,9 @@ const CalendarSVG = ({
                   textAnchor="end"
                   dominantBaseline="middle"
                   fill={color}
-                  fontSize="10"
+                  fontSize={text.dayName}
                   fontWeight="600"
+                  {...thicken(color, text.dayName)}
                 >
                   {day}
                 </text>
@@ -275,9 +309,10 @@ const CalendarSVG = ({
                       y={cellY + (cellHeight - spacing) / 2}
                       textAnchor="middle"
                       dominantBaseline="middle"
-                      fill={hasEventFlag ? color : '#333'}
-                      fontSize="12"
+                      fill={hasEventFlag ? color : text.ink}
+                      fontSize={text.dayNumber}
                       fontWeight={hasEventFlag ? 'bold' : 'normal'}
+                      {...thicken(hasEventFlag ? color : text.ink, text.dayNumber)}
                     >
                       {localizeDigits(day, language)}
                     </text>
@@ -310,8 +345,9 @@ const CalendarSVG = ({
         textAnchor="middle"
         dominantBaseline="middle"
         fill={color}
-        fontSize="18"
+        fontSize={text.monthName}
         fontWeight="bold"
+        {...thicken(color, text.monthName)}
       >
         {title}
       </text>
@@ -322,8 +358,8 @@ const CalendarSVG = ({
     const columnWidth = (contentWidth - sectionPadding * 2) / eventColumns;
     const markerSize = 10;
     const dateX = 8 + markerSize + 8;
-    const dateFont = `bold 12px ${fontStack}`;
-    const nameFont = `12px ${fontStack}`;
+    const dateFont = `bold ${text.table}px ${fontStack}`;
+    const nameFont = `${text.table}px ${fontStack}`;
     // Explicit LTR so text anchors behave the same in the preview (inside an RTL page) and in exported files
     const anchor = isRTL ? 'end' : 'start';
     
@@ -386,8 +422,9 @@ const CalendarSVG = ({
                 textAnchor={anchor}
                 dominantBaseline="middle"
                 fill={color}
-                fontSize="12"
+                fontSize={text.table}
                 fontWeight="bold"
+                {...thicken(color, text.table)}
               >
                 {date}
               </text>
@@ -396,8 +433,9 @@ const CalendarSVG = ({
                 y={middle}
                 textAnchor={anchor}
                 dominantBaseline="middle"
-                fill="#333"
-                fontSize="12"
+                fill={text.ink}
+                fontSize={text.table}
+                {...thicken(text.ink, text.table)}
               >
                 {fitText(name, columnWidth - nameX - 8, nameFont)}
               </text>
